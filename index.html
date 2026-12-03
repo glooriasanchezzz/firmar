@@ -32,11 +32,12 @@ input[type=text]{font:inherit;padding:10px;border:1px solid #c6cbd6;border-radiu
 <div id="pages"></div>
 </main>
 <div id="bar" class="row" hidden>
-<button id="sign">✍️ Firmar</button><button id="date">📅 Fecha</button><button id="text">🔤 Texto</button><button id="save" class="primary">⬇️ Descargar</button>
+<button id="sign">✍️ Firmar</button><button id="date">📅 Fecha</button><button id="text">🔤 Texto</button><label>Color <input id="color2" type="color" value="#111111"></label><button id="save" class="primary">⬇️ Descargar</button>
 </div>
 <dialog id="dlg">
 <p>Dibuja tu firma, escribe tu nombre o sube una foto de la firma en papel blanco.</p>
 <canvas id="pad" width="1000" height="400"></canvas>
+<div class="row"><label>Color <input id="color" type="color" value="#0b1f66"></label><label>Grosor <input id="width" type="range" min="2" max="24" value="7"></label></div>
 <div class="row"><input id="typed" type="text" placeholder="O escribe tu nombre"><label class="btn">Foto<input id="photo" type="file" accept="image/*" hidden></label></div>
 <div class="row"><button id="ok" class="primary">Usar firma</button><button id="clear">Borrar</button><button id="cancel">Cancelar</button></div>
 </dialog>
@@ -95,10 +96,10 @@ function trim(c){
   return o;
 }
 
-function textCanvas(t,font){
+function textCanvas(t,font,color=$('#color2').value){
   const c=document.createElement('canvas'),x=c.getContext('2d');
   x.font=font;c.width=Math.ceil(x.measureText(t).width)+60;c.height=160;
-  x.font=font;x.textBaseline='middle';x.fillStyle='#111';x.fillText(t,30,80);
+  x.font=font;x.textBaseline='middle';x.fillStyle=color;x.fillText(t,30,80);
   return trim(c);
 }
 
@@ -140,16 +141,18 @@ const pad=$('#pad'),px=pad.getContext('2d');
 let last=null;
 const wipe=()=>px.clearRect(0,0,pad.width,pad.height);
 const point=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height];};
-function stroke(a,b){px.strokeStyle='#0b1f66';px.lineWidth=7;px.lineCap='round';px.beginPath();px.moveTo(...a);px.lineTo(...b);px.stroke();}
+function stroke(a,b){px.strokeStyle=$('#color').value;px.lineWidth=+$('#width').value;px.lineCap='round';px.beginPath();px.moveTo(...a);px.lineTo(...b);px.stroke();}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);last=point(e);stroke(last,last);};
 pad.onpointermove=e=>{if(!last)return;const p=point(e);stroke(last,p);last=p;};
 pad.onpointerup=pad.onpointercancel=()=>last=null;
+// Cambiar el color repinta también lo ya dibujado; el grosor vale para los trazos nuevos
+$('#color').oninput=()=>{px.save();px.globalCompositeOperation='source-in';px.fillStyle=$('#color').value;px.fillRect(0,0,pad.width,pad.height);px.restore();};
 $('#sign').onclick=()=>$('#dlg').showModal();
 $('#clear').onclick=()=>{wipe();$('#typed').value='';};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#ok').onclick=()=>{
   const t=$('#typed').value.trim();
-  const c=t?textCanvas(t,'italic 90px "Snell Roundhand","Segoe Script",cursive'):trim(pad);
+  const c=t?textCanvas(t,'italic 90px "Snell Roundhand","Segoe Script",cursive',$('#color').value):trim(pad);
   if(!c)return;
   $('#dlg').close();place(c,.3);
 };
